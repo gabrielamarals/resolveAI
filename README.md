@@ -1,6 +1,65 @@
-# ResolveAI 0.7 — Integração MCP, investigação N2 e auditoria
+# ResolveAI 0.8 — Interface web e observabilidade
 
 Agente de suporte técnico N1, gerenciamento de incidentes, recuperação de documentação técnica e investigação N2 em um ambiente simulado ou no laboratório local Horizonte. Usa Python, LangGraph, SQLite, NumPy, Qwen3 e EmbeddingGemma por meio do Ollama local. O laboratório real utiliza FastAPI, PostgreSQL, Docker Compose e Prometheus.
+
+## V0.8 — Painel de operações
+
+O painel web e o terminal compartilham os serviços de suporte N1 e N2, a base
+de conhecimento, os chamados e os checkpoints. A interface web roda localmente
+em FastAPI, com HTML, CSS e JavaScript servidos pelo mesmo processo.
+
+### Iniciar no Windows
+
+Na raiz do projeto, com Python 3.13, crie o ambiente virtual se necessário.
+Instale as dependências web, inicie o Ollama e confirme os modelos com
+`ollama list`. Os comandos de instalação dos modelos estão na seção
+[Executar no Windows](#executar-no-windows).
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-web.txt
+.\.venv\Scripts\python.exe indexar_documentos.py
+.\.venv\Scripts\python.exe -m web
+```
+
+Abra [http://127.0.0.1:8000](http://127.0.0.1:8000). Use Ctrl+C no terminal
+para encerrar o servidor. No primeiro acesso, o painel usa o perfil `consulta`.
+Para permitir a criação de chamados e observações, inicie o servidor com
+`--perfil operador_n1`. Cada proposta exige uma decisão explícita no navegador.
+
+```powershell
+.\.venv\Scripts\python.exe -m web --perfil operador_n1
+```
+
+O servidor aceita `--porta` e `--banco`. Para usar um banco separado, informe
+o mesmo `--banco` na indexação e no servidor. A conta do sistema operacional
+que iniciou o processo identifica as sessões locais. Todos os usuários com
+acesso ao servidor local compartilham esse perfil. A aplicação é para uso
+individual em uma máquina confiável e não oferece autenticação empresarial.
+
+### Demonstração
+
+1. Em **AI Workspace**, selecione **Investigação N2**, **Simulado** e o cenário
+   **CEN-014**. Clique em **Usar este relato** e envie. As chamadas aparecem
+   conforme o grafo salva os checkpoints.
+2. Abra o resultado em **Incident Investigator** para conferir as hipóteses,
+   as evidências e os trechos do RAG. Use o link de auditoria para filtrar a
+   solicitação.
+3. Para consultar o laboratório real, inicie o Docker Desktop e execute o
+   comando abaixo em outro terminal. Em uma nova conversa N2, selecione
+   **Laboratório real** e escolha **HTTP local** ou **MCP**.
+
+```powershell
+.\.venv\Scripts\python.exe -m laboratorio.operar iniciar
+```
+
+O **Overview** mostra o cadastro simulado e, quando disponíveis, as sondas
+do ERP e do PostgreSQL. Os gráficos coletam uma amostra a cada 15 s durante a
+visita, usando janelas de 30 s do Prometheus. A primeira amostra aparece como
+um ponto. Sem dados atuais, o painel mostra a ausência de amostras.
+
+Consulte a [arquitetura e a validação da V0.8](web/README.md) para os fluxos
+da API, a origem das avaliações, os testes de navegador e as limitações.
 
 ## V0.7 — Integração MCP (Model Context Protocol)
 
@@ -153,7 +212,7 @@ Exemplo de relato: `Usuários relatam dificuldades ao consultar pedidos no ERP. 
 
 A comunicação do agente com o observador ocorre exclusivamente por HTTP GET em `127.0.0.1:18081`. O adaptador `infraestrutura_real.py` normaliza as respostas no mesmo contrato de evidências que o simulador utiliza. A regra de confirmação exige logs e métricas de fontes distintas, estado atual compatível e, para falhas internas no ERP, verificação do banco. As fontes e horários acompanham os identificadores de cada observação. Os chamados existentes e os manuais informam o contexto, e as hipóteses são validadas pelo backend. As ferramentas N2 são somente de leitura em ambas as fontes. O operador aplica e restaura falhas usando o script isolado `laboratorio.operar`.
 
-Para executar os testes unitários e as avaliações reais (Docker e Ollama iniciados):
+A suíte automatizada usa modelos simulados e o Edge instalado no Windows. Para executar também as avaliações reais, inicie Docker e Ollama.
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest

@@ -144,7 +144,7 @@ class ExecutorFerramentas:
         self.ferramentas = FERRAMENTAS_REAIS if infraestrutura_real else FERRAMENTAS_N2 if simulador else FERRAMENTAS
         self.provedor_embeddings = provedor_embeddings if provedor_embeddings is not None else EmbeddingOllama()
 
-    def esquemas_disponiveis(self) -> list[dict]:
+    def esquemas_disponiveis(self, *, incluir_restritas: bool = False) -> list[dict]:
         """Descrições enviadas ao modelo no formato nativo de tool calling."""
         return [
             {
@@ -168,7 +168,7 @@ class ExecutorFerramentas:
                 },
             }
             for nome, ferramenta in self.ferramentas.items()
-            if self.contexto.permite(ferramenta.permissao)
+            if incluir_restritas or self.contexto.permite(ferramenta.permissao)
         ]
 
     def _validar(self, nome: str, argumentos: object) -> tuple[Ferramenta, dict]:

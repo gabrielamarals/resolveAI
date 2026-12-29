@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>ResolveAI</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside id="sidebar">
+    <a href="#overview" class="brand"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Resolve<span>AI</span></a>
+    <nav aria-label="Navegação principal">
+      <p class="label">Operações</p>
+      <a href="#overview"><i aria-hidden="true" class="icon">&#xe80f;</i>Overview</a>
+      <a href="#workspace"><i aria-hidden="true" class="icon">&#xe8bd;</i>AI Workspace</a>
+      <a href="#investigations"><i aria-hidden="true" class="icon">&#xe721;</i>Incident Investigator</a>
+      <p class="label">Sistema</p>
+      <a href="#tools"><i aria-hidden="true" class="icon">&#xe90f;</i>Tool Explorer</a>
+      <a href="#audit"><i aria-hidden="true" class="icon">&#xe9d2;</i>Audit Log</a>
+      <a href="#evaluation"><i aria-hidden="true" class="icon">&#xe9d9;</i>Evaluation Center</a>
+    </nav>
+    <div class="connections">
+      <div class="row"><p class="label">Conexões</p><button id="probe" class="icon ghost" title="Verificar conexões" aria-label="Verificar conexões">&#xe72c;</button></div>
+      <div id="connections" aria-live="polite"></div>
+    </div>
+    <footer><span>Ambiente local</span><span class="mono">v0.8</span></footer>
+  </aside>
+  <button id="scrim" aria-label="Fechar menu" hidden></button>
+  <div class="shell">
+    <header>
+      <button id="menu" class="icon ghost" aria-label="Abrir menu" aria-expanded="false">&#xe700;</button>
+      <div class="trail"><span>Horizonte</span><span class="slash">/</span><strong id="breadcrumb"></strong></div>
+      <span id="profile" class="badge"></span>
+    </header>
+    <main id="content" tabindex="-1"><p class="empty">Carregando painel…</p></main>
+  </div>
+  <div id="notice" role="alert" hidden></div>
+</body>
+</html>
