@@ -61,11 +61,65 @@ são validados, e falhas não ingressam na coleta como evidências. O código
 reutiliza o limite temporal do grafo e usa cancelamento AnyIO para o
 encerramento do subprocesso inclusive em caso de servidor travado.
 
-## Limitações e validação seguinte
+## Validação no Windows com Docker e Ollama
 
-- Não foi executado o laboratório Docker/PostgreSQL/Prometheus real com
-  o Qwen3 nesta máquina, nem a integração no Windows. Os valores acima
-  não são um benchmark de inferência real.
+Em 28/12/2026, a revisão `5cf65de` foi validada no Windows 11 com Python
+3.13.15, MCP 1.29.0, Docker Engine 29.10.2 e Ollama local usando
+`qwen3:4b` e `embeddinggemma:latest`. O `pip check` passou e o pytest
+aprovou 274 testes em 43,38 s, com um aviso de depreciação do plugin AnyIO.
+
+O cliente descobriu as três ferramentas MCP de leitura e consultou status,
+logs e métricas reais do ERP. No ensaio controlado com `avaliacao_mcp.py`,
+os quatro diagnósticos e as evidências coincidiram. A duração média por
+investigação foi de 299,21 ms via HTTP e 9.238,23 ms via MCP.
+
+### Laboratório real
+
+O avaliador executou cada cenário uma vez por transporte, com o mesmo
+relato e bancos SQLite temporários. O agente consultou chamados e RAG.
+A avaliação verificou causa, impacto, evidências, limites e telemetria do
+observador, dos logs do ERP e do Prometheus.
+
+| Cenário | Resultado nos dois modos | HTTP local (s) | MCP (s) | Chamadas por modo |
+| --- | --- | ---: | ---: | ---: |
+| Normal | Inconclusivo, sem causa confirmada | 65,58 | 23,48 | 8 |
+| Banco indisponível | `banco_erp_indisponivel` | 14,61 | 24,82 | 8 |
+| Latência | `processamento_lento_erp` | 12,46 | 18,12 | 6 |
+| Erro HTTP 500 | `erro_http_erp` | 17,49 | 25,59 | 6 |
+| Média dos quatro casos | 4/4 acertos por modo | 27,53 | 23,00 | 7 |
+| Média dos três incidentes | 3/3 acertos por modo | 14,85 | 22,84 | — |
+
+Cada modo completou 28 chamadas de ferramentas com sucesso, sem falsas
+confirmações. No MCP, o validador descartou duas hipóteses com referências
+ausentes nas observações, nos casos de banco e erro HTTP. O avaliador
+registrou duas ocorrências de `referencias_propostas_invalidas`. As regras
+confirmaram as causas com evidências válidas. A reavaliação da mesma coleta
+sem a síntese do modelo manteve causa e impacto nos oito casos.
+
+O primeiro caso HTTP incluiu o carregamento do Qwen3. A média geral inclui
+esse custo. Nos três incidentes seguintes, o MCP levou em média 7,99 s a
+mais. Nas 18 chamadas de monitoramento por modo, incluindo dependências,
+a média por chamada foi de 323 ms no HTTP e 1.797 ms no MCP. O cliente MCP
+inicia um subprocesso e descobre as ferramentas a cada consulta. A amostra
+é pequena e o estado inicial do modelo variou entre os modos.
+
+Uma atualização do aplicativo interrompeu a primeira execução MCP durante
+a indisponibilidade do banco. O PostgreSQL foi restaurado manualmente pelo
+comando `python -m laboratorio.operar restaurar`. A repetição completa é
+a que consta na tabela. Ambos os modos restauraram o ERP com HTTP 200 e
+o banco disponível. O teste independente `python -m laboratorio.testar_lab`
+também aprovou os quatro cenários e confirmou a restauração.
+
+Arquivos locais em `laboratorio/resultados/` usados para a conferência
+
+- Controle em `v07-windows/controle.json`.
+- HTTP em `v07-windows/local/n2-real-20261228-220830-eb817c.json`.
+- MCP em `v07-windows/mcp/n2-real-20261228-221403-fe9653.json`.
+- Execução parcial excluída das médias em `v07-windows/mcp/n2-real-20261228-221227-79b612.json`.
+- Teste independente em `fase1-20261228-221637.json`.
+
+## Limitações da integração
+
 - O servidor stdio é local, acionado pelo processo do ResolveAI. A identidade
   do servidor e os schemas são verificações de contrato, não autenticação
   criptográfica nem garantia da veracidade de um servidor comprometido.
@@ -75,7 +129,3 @@ encerramento do subprocesso inclusive em caso de servidor travado.
   sessão persistente por investigação é candidato a otimização futura.
   O teste de timeout verifica a rejeição e limpeza em Linux; agendamento do
   sistema operacional e cleanup no Windows podem adicionar variação.
-- O teste real recomendado antes de declarar a versão validada no laboratório
-  é rodar `avaliar_lab.py --transporte local` e
-  `avaliar_lab.py --transporte mcp`, com Docker e Ollama locais, comparar
-  acertos, falsos positivos, latência e restauração da infraestrutura.
